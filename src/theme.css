@@ -1,0 +1,57 @@
+/* Architectural luxury palettes — mapped dynamically via .theme-* on <html> */
+:root,
+.theme-emerald {
+  --brand-50: #edf4f0;
+  --brand-100: #d6e6dc;
+  --brand-200: #aecdb9;
+  --brand-300: #7ead90;
+  --brand-400: #4f8a68;
+  --brand-500: #2c6848;
+  --brand-600: #1b4332;
+  --brand-700: #163829;
+  --brand-800: #112c20;
+  --brand-900: #0d2219;
+  --brand-950: #07140f;
+}
+
+.theme-royal {
+  --brand-50: #eef3f9;
+  --brand-100: #d9e3f0;
+  --brand-200: #b2c7e1;
+  --brand-300: #85a4cc;
+  --brand-400: #557cb2;
+  --brand-500: #2f5589;
+  --brand-600: #1e3a5f;
+  --brand-700: #18304f;
+  --brand-800: #132640;
+  --brand-900: #0f1e33;
+  --brand-950: #08121f;
+}
+
+.theme-slate {
+  --brand-50: #f2f3f5;
+  --brand-100: #e3e5e8;
+  --brand-200: #c5c9d0;
+  --brand-300: #9da4af;
+  --brand-400: #6f7785;
+  --brand-500: #484f59;
+  --brand-600: #272b30;
+  --brand-700: #202428;
+  --brand-800: #181c20;
+  --brand-900: #111417;
+  --brand-950: #080a0c;
+}
+
+.theme-amber {
+  --brand-50: #fbf3ee;
+  --brand-100: #f4e2d6;
+  --brand-200: #e7c2aa;
+  --brand-300: #d69c78;
+  --brand-400: #be7247;
+  --brand-500: #9c4f26;
+  --brand-600: #7c3a1d;
+  --brand-700: #662f17;
+  --brand-800: #502412;
+  --brand-900: #3a190b;
+  --brand-950: #220e06;
+}
