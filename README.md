@@ -1,50 +1,75 @@
-# Nagpur Estates — Real Estate Lead Capture & Broker CRM
+# Nagpur Estates
 
-A full-stack real estate storefront, property comparison portal, and authenticated broker CRM built for Nagpur residential micro-markets using **React 18**, **TypeScript**, **Tailwind CSS**, **React Router**, and **Supabase** (Postgres, Auth, RLS, Storage).
+Property storefront and broker CRM built for residential real estate listings in Nagpur. Visitors can filter listings, compare shortlisted properties, calculate home loan EMIs, and generate a printable/downloadable brochure; the broker manages inventory, branding themes, and incoming leads behind Supabase authentication.
 
-## Features
+**Live app:** https://nagpur-estates-saas.vercel.app/
 
-### Public Storefront (`/`, `/properties/:id`)
-- **Architectural Portfolio Storefront**: Editorial serif & tabular-numeral design with dynamic CSS-variable themes (`Forest Canopy`, `Indigo Atelier`, `Obsidian Slate`, `Terracotta Brass`).
-- **URL-Synced Multi-Filter Catalog**: Search by keyword, Nagpur locality (`Civil Lines`, `Dharampeth`, `MIHAN`, `Besa`, `Wardha Road`, `Manish Nagar`, etc.), property type, budget ceiling, and sort order (`?location=...&type=...&maxPrice=...`).
-- **Property Detail & Home Loan EMI Planner**: Dedicated `/properties/:id` view with neighborhood price benchmarks and an interactive down-payment / interest-rate / tenure EMI calculator.
-- **Side-by-Side Compare Shortlist**: Bookmark up to 3 listings (`localStorage` persisted) to compare price, rate per sq.ft, area, and estimated EMI.
-- **Instant Brochure Dossier**: Validated callback/inquiry form that inserts leads into Supabase and generates a theme-matched printable PDF or downloadable standalone HTML brochure.
+> **Reviewer note:** To inspect the admin CRM without an account, open `/login` and click **Try Interactive Demo Studio**. All edits in demo mode run against `localStorage` and do not modify the live database.
 
-### Authenticated Broker Studio (`/login`, `/admin`)
-- **Protected CRM & Demo Sandbox**: Secured via Supabase Email/Password Auth + Row-Level Security (`anon` can read listings and insert leads only; `authenticated` users manage inventory, leads, and brand settings), plus an isolated `localStorage` **Demo Studio** for portfolio exploration.
-- **Overview Metrics**: Portfolio valuation, active listings count, lead conversion rate, and Nagpur locality distribution.
-- **Inventory Management**: Add, edit, and delete listings with INR formatting preview, preset architectural photography, or Supabase Storage image upload (`property-images` bucket).
-- **Leads Pipeline**: Kanban board and filterable list view (`new` → `contacted` → `closed`), click-to-call (`tel:`), and one-click CSV export.
-- **Brand Studio**: Live miniature storefront preview while customizing company profile and CSS theme palette.
+---
 
-## Tech Stack
+## Routes & Capabilities
 
-- **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, React Router v7, Lucide React
-- **Backend & Security**: Supabase Postgres, Supabase Auth, Row-Level Security (RLS), Supabase Storage
-- **Testing**: Vitest, React Testing Library, jsdom
+| Route | Access | What it does |
+| --- | --- | --- |
+| `/` | Public | Searchable listing catalog synced to URL params (`q`, `location`, `type`, `maxPrice`, `sort`), locality micro-market cards, 3-property compare drawer, and callback form with brochure generation |
+| `/properties/:id` | Public | Property specs, Nagpur locality benchmark rate, interactive EMI calculator (down payment, rate, tenure), and property-linked inquiry form |
+| `/login` | Public | Broker email/password sign-in via Supabase Auth, plus local Demo Studio entry |
+| `/admin` | Protected | Overview KPIs, property CRUD with Supabase Storage image upload (`property-images`), Kanban/list lead pipeline (`new` -> `contacted` -> `closed`) with CSV export, and live theme switcher |
 
-## Local Setup
+---
 
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
-2. Copy `.env.example` to `.env` and add your Supabase credentials:
-   ```env
-   VITE_SUPABASE_URL=https://your-project-ref.supabase.co
-   VITE_SUPABASE_ANON_KEY=your-publishable-or-anon-key
-   ```
-3. Run the SQL migrations in `supabase/migrations/` in order inside your Supabase SQL Editor.
-4. Start the development server:
-   ```bash
-   npm run dev
-   ```
+## Technical Decisions
 
-## Scripts
+- **Row-Level Security & anonymous lead capture:** In `supabase/migrations/20261206000000_auth_rls_and_storage.sql`, `anon` can `SELECT` from `broker_profile` and `properties`, and only `INSERT` validated rows into `leads`. Because `anon` has no `SELECT` policy on `leads`, `submitLead()` in `src/services/real-estate-service.ts` intentionally omits `.select()` after `.insert()` (`Prefer: return=minimal`).
+- **Dual Live / Demo service layer:** `src/services/real-estate-service.ts` switches cleanly between Supabase and `src/services/demo-storage.ts` (`localStorage`), allowing portfolio reviewers to add listings, upload compressed images, and move leads in an isolated sandbox.
+- **Self-contained brochure export:** `buildBrochureHtml()` in `src/lib/brochure.ts` builds a standalone HTML file with inline CSS matching the broker's active theme palette (`emerald`, `royal`, `slate`, `amber`), escaping dynamic text (`escapeHtml`) and filtering image URLs (`sanitizeUrl`).
+- **Theming without rebuilds:** `src/theme.css` defines 4 CSS-variable palettes applied on `<html>` (`applyTheme()`), mapped into Tailwind's `brand-*` scale in `tailwind.config.js`.
 
-- `npm run dev` — Start local Vite development server
-- `npm run typecheck` — Run TypeScript type checking
-- `npm run lint` — Run ESLint
-- `npm test` — Run Vitest unit and component tests
-- `npm run build` — Build production bundle in `dist/`
+---
+
+## Stack
+
+- React 18, TypeScript, Vite, Tailwind CSS, React Router v7, Lucide React
+- Supabase (Postgres, Auth, Row-Level Security, Storage)
+- Vitest, React Testing Library, jsdom
+
+---
+
+## Project Layout
+
+```text
+src/
+  components/
+    admin/       # AdminLayout, OverviewTab, PropertiesTab, PropertyEditorModal, LeadsTab, CompanyStudioTab
+    public/      # Navbar, HeroSection, PropertyFiltersBar, PropertyCard, EmiCalculator, LeadCaptureForm, BrochureModal, ShortlistDrawer
+    ui/          # ToastProvider, ConfirmModal, PropertyImage, ErrorBoundary
+  context/       # AuthContext, ShortlistContext
+  data/          # Curated Nagpur sample listings & leads for demo mode
+  lib/           # supabase client, INR/EMI/CSV formatters, brochure HTML builder, theme palettes
+  pages/         # StorefrontPage, PropertyDetailPage, LoginPage, AdminPage, NotFoundPage
+  services/      # real-estate-service (Supabase + demo routing), demo-storage (localStorage)
+supabase/
+  migrations/    # Schema, theme column, and production RLS + storage bucket SQL
+```
+
+---
+
+## Local Development
+
+```bash
+npm install
+cp .env.example .env   # add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
+npm run dev
+```
+
+Apply the three SQL files in `supabase/migrations/` in chronological order in your Supabase SQL Editor before using live Auth, Storage uploads, or database writes.
+
+### Checks
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run build
+```
