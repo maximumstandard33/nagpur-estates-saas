@@ -1,18 +1,19 @@
 import { Building2, Download, FileText, MapPin, Phone, Printer, X } from 'lucide-react';
-import { PropertyImage } from '@/components/ui/PropertyImage';
+import { PropertyImage } from '@/components/PropertyImage';
 import { buildBrochureHtml } from '@/lib/brochure';
-import { calculateEmi, formatDate, formatINR, formatINRFull, formatPricePerSqft } from '@/lib/format';
+import { calculateEmi, formatDate, formatINR, formatINRFull, formatPricePerSqft } from '@/lib/helpers';
 import { themeGradient } from '@/lib/theme';
-import type { BrokerProfile, BrochureData, Property, ThemeColor } from '@/types/real-estate';
+import type { BrokerProfile, BrochureData, Property, ThemeColor } from '@/types';
 
-type BrochureModalProps = {
+interface BrochureModalProps {
   data: BrochureData;
   properties: Property[];
   profile: BrokerProfile | null;
   theme: ThemeColor;
   onClose: () => void;
-};
+}
 
+// Modal showing printable brochure preview + 1-click styled HTML file download
 export function BrochureModal({ data, properties, profile, theme, onClose }: BrochureModalProps) {
   const companyName = profile?.company_name ?? 'Nagpur Prime Realtors';
   const phone = profile?.phone_number ?? '';
@@ -27,21 +28,23 @@ export function BrochureModal({ data, properties, profile, theme, onClose }: Bro
       theme,
       origin: typeof window !== 'undefined' ? window.location.origin : '',
     });
+
+    // Create a temporary Blob link in the browser to download the HTML file
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    const safeFileName = data.name.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'Client';
-    a.download = `Nagpur-Property-Dossier-${safeFileName}.html`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    const link = document.createElement('a');
+    link.href = url;
+    const safeName = data.name.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'Client';
+    link.download = `Nagpur-Property-Dossier-${safeName}.html`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
     URL.revokeObjectURL(url);
   }
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-ink/70 p-4 backdrop-blur-sm animate-fade-in brochure-printable"
+      className="brochure-printable fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-ink/70 p-4 backdrop-blur-sm animate-fade-in"
       onClick={onClose}
     >
       <div className="my-8 w-full max-w-3xl" onClick={(e) => e.stopPropagation()}>
@@ -122,6 +125,11 @@ export function BrochureModal({ data, properties, profile, theme, onClose }: Bro
                 {properties.map((p) => {
                   const perSqft = formatPricePerSqft(p.price, p.area_sqft);
                   const emi = calculateEmi(p.price, 20, 8.65, 20);
+                  const specs: string[] = [];
+                  if (p.bedrooms != null) specs.push(`${p.bedrooms} Beds`);
+                  if (p.bathrooms != null) specs.push(`${p.bathrooms} Baths`);
+                  if (p.area_sqft != null) specs.push(`${p.area_sqft.toLocaleString('en-IN')} sq.ft`);
+
                   return (
                     <div
                       key={p.id}
@@ -148,15 +156,7 @@ export function BrochureModal({ data, properties, profile, theme, onClose }: Bro
                         </div>
                         {p.description && <p className="mt-2 text-xs leading-relaxed text-muted">{p.description}</p>}
                         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-2 text-[11px] text-muted">
-                          <span>
-                            {[
-                              p.bedrooms != null ? `${p.bedrooms} Beds` : null,
-                              p.bathrooms != null ? `${p.bathrooms} Baths` : null,
-                              p.area_sqft != null ? `${p.area_sqft.toLocaleString('en-IN')} sq.ft` : null,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ') || 'Ready for walkthrough'}
-                          </span>
+                          <span>{specs.length > 0 ? specs.join(' · ') : 'Ready for walkthrough'}</span>
                           <span className="font-mono font-semibold text-ink tabular">
                             Est. EMI ~ {formatINR(emi.monthlyEmi)}/mo
                           </span>

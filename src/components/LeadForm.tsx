@@ -1,31 +1,31 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Check, Mail, MapPin, MessageSquare, Phone, Sparkles, User } from 'lucide-react';
-import { useToast } from '@/components/ui/ToastProvider';
-import { useAuth } from '@/context/AuthContext';
-import { submitLead } from '@/services/real-estate-service';
-import { NAGPUR_LOCATIONS, type BrokerProfile, type BrochureData, type Property } from '@/types/real-estate';
+import { submitLead } from '@/lib/api';
+import { NAGPUR_LOCATIONS, type BrokerProfile, type BrochureData, type Property, type ToastMessage } from '@/types';
 
-type LeadCaptureFormProps = {
+interface LeadFormProps {
   profile: BrokerProfile | null;
   presetProperty: Property | null;
+  demoMode: boolean;
   compact?: boolean;
+  onNotify: (msg: ToastMessage) => void;
   onSubmitted?: () => void;
   onBrochureGenerated: (data: BrochureData) => void;
-};
+}
 
 const fieldCls =
   'w-full rounded-xl border border-hairline bg-canvas pl-10 pr-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 outline-none transition focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100';
 
-export function LeadCaptureForm({
+// Inquiry & callback form that saves a lead in Supabase (or localStorage in Demo Mode) and opens the brochure modal
+export function LeadForm({
   profile,
   presetProperty,
+  demoMode,
   compact = false,
+  onNotify,
   onSubmitted,
   onBrochureGenerated,
-}: LeadCaptureFormProps) {
-  const { demoMode } = useAuth();
-  const { notify } = useToast();
-
+}: LeadFormProps) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -35,6 +35,7 @@ export function LeadCaptureForm({
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
 
+  // Pre-fill locality and message when opened for a specific property
   useEffect(() => {
     if (presetProperty) {
       setMessage(`I would like to schedule a walkthrough for ${presetProperty.title} in ${presetProperty.location}.`);
@@ -68,7 +69,7 @@ export function LeadCaptureForm({
     }
 
     setSubmitting(true);
-    const res = await submitLead(
+    const result = await submitLead(
       {
         name: cleanName,
         phone: phone.trim(),
@@ -81,14 +82,14 @@ export function LeadCaptureForm({
     );
     setSubmitting(false);
 
-    if (!res.ok) {
-      setError(res.error || 'Could not submit inquiry. Please try again.');
-      notify({ variant: 'error', title: 'Submission failed', description: res.error });
+    if (!result.ok) {
+      setError(result.error || 'Could not submit inquiry. Please try again.');
+      onNotify({ variant: 'error', title: 'Submission failed', description: result.error });
       return;
     }
 
     setSuccess(true);
-    notify({
+    onNotify({
       variant: 'success',
       title: 'Callback scheduled',
       description: 'Your personalized Nagpur brochure is ready.',
@@ -109,7 +110,7 @@ export function LeadCaptureForm({
       setMessage('');
     }
     window.setTimeout(() => setSuccess(false), 3500);
-    onSubmitted?.();
+    if (onSubmitted) onSubmitted();
   }
 
   if (success) {
@@ -127,9 +128,11 @@ export function LeadCaptureForm({
     );
   }
 
-  const locationOptions = Array.from(
-    new Set([...NAGPUR_LOCATIONS, ...(presetProperty ? [presetProperty.location] : [])]),
-  );
+  // Ensure the dropdown includes all 11 Nagpur areas plus any custom location on presetProperty
+  const locationOptions = [...NAGPUR_LOCATIONS];
+  if (presetProperty && !locationOptions.includes(presetProperty.location)) {
+    locationOptions.push(presetProperty.location);
+  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
@@ -141,7 +144,10 @@ export function LeadCaptureForm({
       )}
 
       <div className={compact ? 'grid gap-3.5' : 'grid gap-3.5 sm:grid-cols-2'}>
-        <InputWithIcon icon={<User className="h-4 w-4" />}>
+        <div className="relative">
+          <span className="pointer-events-none absolute left-3.5 top-3.5 text-muted">
+            <User className="h-4 w-4" />
+          </span>
           <input
             required
             value={name}
@@ -150,9 +156,12 @@ export function LeadCaptureForm({
             aria-label="Full name"
             className={fieldCls}
           />
-        </InputWithIcon>
+        </div>
 
-        <InputWithIcon icon={<Phone className="h-4 w-4" />}>
+        <div className="relative">
+          <span className="pointer-events-none absolute left-3.5 top-3.5 text-muted">
+            <Phone className="h-4 w-4" />
+          </span>
           <input
             required
             type="tel"
@@ -162,10 +171,13 @@ export function LeadCaptureForm({
             aria-label="Phone number"
             className={fieldCls}
           />
-        </InputWithIcon>
+        </div>
       </div>
 
-      <InputWithIcon icon={<Mail className="h-4 w-4" />}>
+      <div className="relative">
+        <span className="pointer-events-none absolute left-3.5 top-3.5 text-muted">
+          <Mail className="h-4 w-4" />
+        </span>
         <input
           type="email"
           value={email}
@@ -174,13 +186,16 @@ export function LeadCaptureForm({
           aria-label="Email address"
           className={fieldCls}
         />
-      </InputWithIcon>
+      </div>
 
       <div>
         <label className="mb-1.5 block text-xs font-semibold text-ink">
           Preferred Nagpur Locality <span className="text-red-500">*</span>
         </label>
-        <InputWithIcon icon={<MapPin className="h-4 w-4" />}>
+        <div className="relative">
+          <span className="pointer-events-none absolute left-3.5 top-3.5 text-muted">
+            <MapPin className="h-4 w-4" />
+          </span>
           <select
             required
             value={location}
@@ -197,10 +212,13 @@ export function LeadCaptureForm({
               </option>
             ))}
           </select>
-        </InputWithIcon>
+        </div>
       </div>
 
-      <InputWithIcon icon={<MessageSquare className="h-4 w-4" />}>
+      <div className="relative">
+        <span className="pointer-events-none absolute left-3.5 top-3.5 text-muted">
+          <MessageSquare className="h-4 w-4" />
+        </span>
         <textarea
           rows={compact ? 2 : 3}
           value={message}
@@ -209,7 +227,7 @@ export function LeadCaptureForm({
           aria-label="Message"
           className={fieldCls}
         />
-      </InputWithIcon>
+      </div>
 
       {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
 
@@ -227,14 +245,5 @@ export function LeadCaptureForm({
         )}
       </button>
     </form>
-  );
-}
-
-function InputWithIcon({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <div className="relative">
-      <span className="pointer-events-none absolute left-3.5 top-3.5 text-muted">{icon}</span>
-      {children}
-    </div>
   );
 }

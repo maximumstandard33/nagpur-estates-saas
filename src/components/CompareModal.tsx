@@ -1,19 +1,28 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Bookmark, Trash2, X } from 'lucide-react';
-import { PropertyImage } from '@/components/ui/PropertyImage';
-import { useShortlist } from '@/context/ShortlistContext';
-import { calculateEmi, formatINR, formatPricePerSqft } from '@/lib/format';
-import type { Property } from '@/types/real-estate';
+import { PropertyImage } from '@/components/PropertyImage';
+import { calculateEmi, formatINR, formatPricePerSqft } from '@/lib/helpers';
+import type { Property } from '@/types';
 
-type ShortlistDrawerProps = {
+interface CompareModalProps {
   properties: Property[];
+  shortlistIds: string[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
-};
+  onRemove: (id: string) => void;
+  onClear: () => void;
+}
 
-export function ShortlistDrawer({ properties, open, onOpenChange }: ShortlistDrawerProps) {
-  const { ids, remove, clear } = useShortlist();
-  const shortlisted = properties.filter((p) => ids.includes(p.id));
+// Floating shortlist bar + side-by-side comparison modal for up to 3 properties
+export function CompareModal({
+  properties,
+  shortlistIds,
+  open,
+  onOpenChange,
+  onRemove,
+  onClear,
+}: CompareModalProps) {
+  const shortlisted = properties.filter((p) => shortlistIds.includes(p.id));
 
   if (shortlisted.length === 0) return null;
 
@@ -27,9 +36,7 @@ export function ShortlistDrawer({ properties, open, onOpenChange }: ShortlistDra
             className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-ink px-4 py-2.5 text-xs font-semibold text-white shadow-lift transition hover:bg-brand-700"
           >
             <Bookmark className="h-3.5 w-3.5 fill-brass-300 text-brass-300" />
-            <span>
-              Compare ({shortlisted.length})
-            </span>
+            <span>Compare ({shortlisted.length})</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -57,7 +64,7 @@ export function ShortlistDrawer({ properties, open, onOpenChange }: ShortlistDra
                 <button
                   type="button"
                   onClick={() => {
-                    clear();
+                    onClear();
                     onOpenChange(false);
                   }}
                   className="inline-flex items-center gap-1 rounded-xl border border-hairline px-3 py-1.5 text-xs font-semibold text-muted hover:bg-stonebg hover:text-ink"
@@ -86,7 +93,7 @@ export function ShortlistDrawer({ properties, open, onOpenChange }: ShortlistDra
                       <PropertyImage src={p.image_url} alt={p.title} className="h-full w-full object-cover" />
                       <button
                         type="button"
-                        onClick={() => remove(p.id)}
+                        onClick={() => onRemove(p.id)}
                         className="absolute right-2 top-2 rounded-full bg-white/95 p-1.5 text-ink shadow-soft hover:bg-red-50 hover:text-red-600"
                         aria-label={`Remove ${p.title}`}
                       >

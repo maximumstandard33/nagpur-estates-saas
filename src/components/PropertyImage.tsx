@@ -1,18 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Building2 } from 'lucide-react';
-import { sanitizeUrl } from '@/lib/format';
+import { sanitizeUrl } from '@/lib/helpers';
 
-type PropertyImageProps = {
+interface PropertyImageProps {
   src: string | null | undefined;
   alt: string;
   className?: string;
   badgeText?: string;
-};
+}
 
+// Safely renders a property photo and falls back to an icon placeholder if URL is invalid or fails to load
 export function PropertyImage({ src, alt, className = '', badgeText }: PropertyImageProps) {
   const safeSrc = sanitizeUrl(src);
   const [failed, setFailed] = useState(false);
 
+  // Reset error state whenever the image URL changes (e.g. when editing another property)
   useEffect(() => {
     setFailed(false);
   }, [safeSrc]);

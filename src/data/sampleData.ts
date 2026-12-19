@@ -1,4 +1,4 @@
-import type { BrokerProfile, Lead, Property } from '@/types/real-estate';
+import type { BrokerProfile, Lead, Property } from '@/types';
 
 export const SAMPLE_BROKER_PROFILE: BrokerProfile = {
   id: 'demo-broker-1',

@@ -1,28 +1,27 @@
 import { AlertTriangle, X } from 'lucide-react';
 
-type ConfirmModalProps = {
+interface ConfirmDialogProps {
   open: boolean;
   title: string;
   description: string;
   confirmLabel?: string;
-  cancelLabel?: string;
   destructive?: boolean;
   busy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
-};
+}
 
-export function ConfirmModal({
+// Reusable confirmation modal replacing native window.confirm() popups
+export function ConfirmDialog({
   open,
   title,
   description,
   confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
   destructive = false,
   busy = false,
   onConfirm,
   onCancel,
-}: ConfirmModalProps) {
+}: ConfirmDialogProps) {
   if (!open) return null;
 
   return (
@@ -67,7 +66,7 @@ export function ConfirmModal({
             onClick={onCancel}
             className="rounded-xl border border-hairline px-4 py-2 text-sm font-semibold text-ink transition hover:bg-stonebg disabled:opacity-50"
           >
-            {cancelLabel}
+            Cancel
           </button>
           <button
             type="button"

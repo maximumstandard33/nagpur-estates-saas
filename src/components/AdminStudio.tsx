@@ -1,27 +1,28 @@
 import { useEffect, useState } from 'react';
 import { Building2, Check, Palette, Phone } from 'lucide-react';
-import { useToast } from '@/components/ui/ToastProvider';
+import { saveBrokerProfile } from '@/lib/api';
 import { applyTheme, getThemePalette, THEME_PALETTES } from '@/lib/theme';
-import { saveBrokerProfile } from '@/services/real-estate-service';
-import type { BrokerProfile, ThemeColor } from '@/types/real-estate';
-
-type CompanyStudioTabProps = {
-  profile: BrokerProfile | null;
-  demoMode: boolean;
-  onSaved: () => void;
-};
+import type { BrokerProfile, ThemeColor, ToastMessage } from '@/types';
 
 const inputCls =
   'w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink outline-none transition focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100';
 
-export function CompanyStudioTab({ profile, demoMode, onSaved }: CompanyStudioTabProps) {
-  const { notify } = useToast();
+interface AdminStudioProps {
+  profile: BrokerProfile | null;
+  demoMode: boolean;
+  onSaved: () => void;
+  onNotify: (msg: ToastMessage) => void;
+}
+
+// Brand Studio tab: lets the broker edit company info, preview themes live, and save to Supabase
+export function AdminStudio({ profile, demoMode, onSaved, onNotify }: AdminStudioProps) {
   const [companyName, setCompanyName] = useState(profile?.company_name ?? 'Nagpur Prime Realtors');
   const [phoneNumber, setPhoneNumber] = useState(profile?.phone_number ?? '');
   const [tagline, setTagline] = useState(profile?.tagline ?? '');
   const [themeColor, setThemeColor] = useState<ThemeColor>(profile?.theme_color ?? 'emerald');
   const [saving, setSaving] = useState(false);
 
+  // Sync form fields when broker profile loads from Supabase
   useEffect(() => {
     if (!profile) return;
     setCompanyName(profile.company_name);
@@ -30,15 +31,15 @@ export function CompanyStudioTab({ profile, demoMode, onSaved }: CompanyStudioTa
     setThemeColor(profile.theme_color);
   }, [profile]);
 
-  function handleThemePick(t: ThemeColor) {
-    setThemeColor(t);
-    applyTheme(t);
+  function handleThemePick(nextTheme: ThemeColor) {
+    setThemeColor(nextTheme);
+    applyTheme(nextTheme);
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!companyName.trim() || !phoneNumber.trim()) {
-      notify({ variant: 'error', title: 'Company name and phone number are required' });
+      onNotify({ variant: 'error', title: 'Company name and phone number are required' });
       return;
     }
 
@@ -56,11 +57,11 @@ export function CompanyStudioTab({ profile, demoMode, onSaved }: CompanyStudioTa
     setSaving(false);
 
     if (!res.ok) {
-      notify({ variant: 'error', title: 'Could not save brand settings', description: res.error });
+      onNotify({ variant: 'error', title: 'Could not save brand settings', description: res.error });
       return;
     }
 
-    notify({ variant: 'success', title: 'Brand Studio saved', description: 'Public storefront updated.' });
+    onNotify({ variant: 'success', title: 'Brand Studio saved', description: 'Public storefront updated.' });
     onSaved();
   }
 
@@ -188,7 +189,10 @@ export function CompanyStudioTab({ profile, demoMode, onSaved }: CompanyStudioTa
                   background: `linear-gradient(135deg, ${previewPalette.swatch}, ${previewPalette.swatchDark})`,
                 }}
               >
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: previewPalette.accentHex }}>
+                <p
+                  className="text-[10px] font-bold uppercase tracking-[0.16em]"
+                  style={{ color: previewPalette.accentHex }}
+                >
                   Nagpur Portfolio
                 </p>
                 <h3 className="mt-1 font-serif text-xl font-bold leading-snug">

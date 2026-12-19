@@ -1,14 +1,19 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Building2, Lock, Mail, ShieldCheck, Sparkles } from 'lucide-react';
-import { useToast } from '@/components/ui/ToastProvider';
-import { useAuth } from '@/context/AuthContext';
-import { isSupabaseConfigured } from '@/lib/supabase';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import type { ToastMessage } from '@/types';
 
-export function LoginPage() {
+interface LoginPageProps {
+  authLoading: boolean;
+  isAuthorized: boolean;
+  onEnterDemo: () => void;
+  onNotify: (msg: ToastMessage) => void;
+}
+
+// Broker authentication page (/login) with Supabase Email/Password sign-in and Demo Sandbox entry
+export function LoginPage({ authLoading, isAuthorized, onEnterDemo, onNotify }: LoginPageProps) {
   const navigate = useNavigate();
-  const { isAuthorized, loading, signIn, signUp, enterDemoMode } = useAuth();
-  const { notify } = useToast();
 
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
@@ -16,58 +21,81 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  if (!loading && isAuthorized) {
+  if (!authLoading && isAuthorized) {
     return <Navigate to="/admin" replace />;
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
+
     if (!email.trim() || password.length < 6) {
       setError('Enter a valid email and a password of at least 6 characters.');
       return;
     }
 
+    if (!supabase) {
+      setError('Supabase environment variables are not configured.');
+      return;
+    }
+
     setBusy(true);
     if (mode === 'signin') {
-      const res = await signIn(email, password);
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
       setBusy(false);
-      if (!res.ok) {
-        setError(res.error);
+
+      if (signInError) {
+        setError(signInError.message);
         return;
       }
-      notify({ variant: 'success', title: 'Signed in to Broker Studio' });
+
+      onNotify({ variant: 'success', title: 'Signed in to Broker Studio' });
       navigate('/admin');
+      return;
+    }
+
+    const { data, error: signUpError } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+    });
+    setBusy(false);
+
+    if (signUpError) {
+      setError(signUpError.message);
+      return;
+    }
+
+    if (!data.session) {
+      onNotify({
+        variant: 'info',
+        title: 'Verification email sent',
+        description: 'Confirm your email link, then sign in here.',
+      });
+      setMode('signin');
     } else {
-      const res = await signUp(email, password);
-      setBusy(false);
-      if (!res.ok) {
-        setError(res.error);
-        return;
-      }
-      if (res.needsConfirmation) {
-        notify({
-          variant: 'info',
-          title: 'Verification email sent',
-          description: 'Confirm your email link, then sign in here.',
-        });
-        setMode('signin');
-      } else {
-        notify({ variant: 'success', title: 'Broker account created' });
-        navigate('/admin');
-      }
+      onNotify({ variant: 'success', title: 'Broker account created' });
+      navigate('/admin');
     }
   }
 
   function handleDemoAccess() {
-    enterDemoMode();
-    notify({
+    onEnterDemo();
+    onNotify({
       variant: 'info',
       title: 'Entered Demo Studio',
       description: 'Changes are saved locally in your browser without altering live data.',
     });
     navigate('/admin');
   }
+
+  const buttonLabel = busy
+    ? 'Authenticating…'
+    : mode === 'signin'
+      ? 'Sign In to Live Studio'
+      : 'Register Broker Account';
 
   return (
     <div className="min-h-screen bg-canvas px-4 py-10 sm:px-6 lg:px-8">
@@ -80,7 +108,6 @@ export function LoginPage() {
         </Link>
 
         <div className="mt-6 grid overflow-hidden rounded-3xl border border-hairline bg-white shadow-card md:grid-cols-12">
-          {/* Left architectural brand brief */}
           <div className="flex flex-col justify-between bg-brand-600 p-8 text-white md:col-span-5 sm:p-10">
             <div>
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 backdrop-blur">
@@ -107,7 +134,6 @@ export function LoginPage() {
             </div>
           </div>
 
-          {/* Right auth + demo card */}
           <div className="p-8 md:col-span-7 sm:p-10">
             <div className="inline-flex rounded-xl border border-hairline bg-canvas p-1">
               <button
@@ -181,11 +207,7 @@ export function LoginPage() {
                 disabled={busy || !isSupabaseConfigured()}
                 className="w-full rounded-xl bg-brand-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-700 active:scale-[0.98] disabled:opacity-50"
               >
-                {busy
-                  ? 'Authenticating…'
-                  : mode === 'signin'
-                    ? 'Sign In to Live Studio'
-                    : 'Register Broker Account'}
+                {buttonLabel}
               </button>
             </form>
 

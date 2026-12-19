@@ -25,3 +25,4 @@ dist-ssr
 !.env.example
 .bolt/
 coverage/
+PROJECT_KUNDLI.md

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { SAMPLE_LEADS, SAMPLE_PROPERTIES } from '@/data/sampleData';
 import {
   calculateEmi,
   escapeHtml,
@@ -7,10 +8,9 @@ import {
   formatPricePerSqft,
   leadsToCsv,
   sanitizeUrl,
-} from '@/lib/format';
-import { SAMPLE_LEADS, SAMPLE_PROPERTIES } from '@/data/sample-data';
+} from '@/lib/helpers';
 
-describe('INR & real estate formatting', () => {
+describe('INR & real estate helpers', () => {
   it('formats crores, lakhs, and small rupees cleanly', () => {
     expect(formatINR(16500000)).toBe('₹1.65 Cr');
     expect(formatINR(20000000)).toBe('₹2 Cr');

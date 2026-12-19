@@ -1,32 +1,46 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Bath, Bed, Bookmark, Compass, MapPin, Maximize2, Phone, ShieldCheck } from 'lucide-react';
-import { BrochureModal } from '@/components/public/BrochureModal';
-import { EmiCalculator } from '@/components/public/EmiCalculator';
-import { LeadCaptureForm } from '@/components/public/LeadCaptureForm';
-import { Navbar } from '@/components/public/Navbar';
-import { ShortlistDrawer } from '@/components/public/ShortlistDrawer';
-import { PropertyImage } from '@/components/ui/PropertyImage';
-import { useToast } from '@/components/ui/ToastProvider';
-import { useAuth } from '@/context/AuthContext';
-import { useShortlist } from '@/context/ShortlistContext';
-import { SAMPLE_BROKER_PROFILE } from '@/data/sample-data';
-import { formatINR, formatINRFull, formatPricePerSqft } from '@/lib/format';
+import { BrochureModal } from '@/components/BrochureModal';
+import { CompareModal } from '@/components/CompareModal';
+import { EmiCalculator } from '@/components/EmiCalculator';
+import { LeadForm } from '@/components/LeadForm';
+import { Navbar } from '@/components/Navbar';
+import { PropertyImage } from '@/components/PropertyImage';
+import { SAMPLE_BROKER_PROFILE } from '@/data/sampleData';
+import { getPropertyById, getStorefrontData } from '@/lib/api';
+import { formatINR, formatINRFull, formatPricePerSqft } from '@/lib/helpers';
 import { applyTheme } from '@/lib/theme';
-import { fetchPropertyById, fetchStorefrontData } from '@/services/real-estate-service';
 import {
   NAGPUR_LOCALITY_INSIGHTS,
   type BrokerProfile,
   type BrochureData,
   type Property,
   type ThemeColor,
-} from '@/types/real-estate';
+  type ToastMessage,
+} from '@/types';
 
-export function PropertyDetailPage() {
+interface PropertyDetailPageProps {
+  demoMode: boolean;
+  isAuthorized: boolean;
+  shortlistIds: string[];
+  onToggleShortlist: (property: Property) => void;
+  onRemoveShortlist: (id: string) => void;
+  onClearShortlist: () => void;
+  onNotify: (msg: ToastMessage) => void;
+}
+
+// Dedicated page (/properties/:id) showing specs, locality benchmark, EMI planner, and direct inquiry
+export function PropertyDetailPage({
+  demoMode,
+  isAuthorized,
+  shortlistIds,
+  onToggleShortlist,
+  onRemoveShortlist,
+  onClearShortlist,
+  onNotify,
+}: PropertyDetailPageProps) {
   const { id } = useParams<{ id: string }>();
-  const { demoMode } = useAuth();
-  const { has, toggle } = useShortlist();
-  const { notify } = useToast();
 
   const [profile, setProfile] = useState<BrokerProfile>(SAMPLE_BROKER_PROFILE);
   const [allProperties, setAllProperties] = useState<Property[]>([]);
@@ -39,10 +53,8 @@ export function PropertyDetailPage() {
     let active = true;
     async function load() {
       setLoading(true);
-      const [storefront, detail] = await Promise.all([
-        fetchStorefrontData(demoMode),
-        id ? fetchPropertyById(id, demoMode) : Promise.resolve(null),
-      ]);
+      const storefront = await getStorefrontData(demoMode);
+      const detail = id ? await getPropertyById(id, demoMode) : null;
       if (!active) return;
       setProfile(storefront.profile);
       setAllProperties(storefront.properties);
@@ -62,7 +74,13 @@ export function PropertyDetailPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-canvas">
-        <Navbar companyName={profile.company_name} onOpenCompare={() => setCompareOpen(true)} />
+        <Navbar
+          companyName={profile.company_name}
+          compareCount={shortlistIds.length}
+          isAuthorized={isAuthorized}
+          demoMode={demoMode}
+          onOpenCompare={() => setCompareOpen(true)}
+        />
         <div className="mx-auto max-w-6xl px-4 py-12">
           <div className="h-96 animate-pulse rounded-2xl bg-stonebg" />
         </div>
@@ -73,7 +91,13 @@ export function PropertyDetailPage() {
   if (!property) {
     return (
       <div className="min-h-screen bg-canvas">
-        <Navbar companyName={profile.company_name} onOpenCompare={() => setCompareOpen(true)} />
+        <Navbar
+          companyName={profile.company_name}
+          compareCount={shortlistIds.length}
+          isAuthorized={isAuthorized}
+          demoMode={demoMode}
+          onOpenCompare={() => setCompareOpen(true)}
+        />
         <div className="mx-auto max-w-lg px-4 py-24 text-center">
           <h1 className="font-serif text-4xl font-bold text-ink">Residence Not Found</h1>
           <p className="mt-2 text-sm text-muted">This property may have been sold or removed from the active index.</p>
@@ -89,12 +113,18 @@ export function PropertyDetailPage() {
   }
 
   const perSqft = formatPricePerSqft(property.price, property.area_sqft);
-  const localityInfo = NAGPUR_LOCALITY_INSIGHTS[property.location];
-  const saved = has(property.id);
+  const localityInfo = NAGPUR_LOCALITY_INSIGHTS.find((item) => item.name === property.location);
+  const isSaved = shortlistIds.includes(property.id);
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
-      <Navbar companyName={profile.company_name} onOpenCompare={() => setCompareOpen(true)} />
+      <Navbar
+        companyName={profile.company_name}
+        compareCount={shortlistIds.length}
+        isAuthorized={isAuthorized}
+        demoMode={demoMode}
+        onOpenCompare={() => setCompareOpen(true)}
+      />
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -107,31 +137,19 @@ export function PropertyDetailPage() {
 
           <button
             type="button"
-            onClick={() => {
-              const res = toggle(property.id);
-              if (res.limitReached) {
-                notify({ variant: 'info', title: 'Compare list full (max 3)' });
-                return;
-              }
-              notify({
-                variant: 'success',
-                title: res.added ? 'Saved to Compare' : 'Removed from Compare',
-                description: property.title,
-              });
-            }}
+            onClick={() => onToggleShortlist(property)}
             className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
-              saved
+              isSaved
                 ? 'border-brand-600 bg-brand-600 text-white'
                 : 'border-hairline bg-white text-ink hover:bg-stonebg'
             }`}
           >
-            <Bookmark className={`h-3.5 w-3.5 ${saved ? 'fill-white' : ''}`} />
-            {saved ? 'Shortlisted' : 'Add to Compare'}
+            <Bookmark className={`h-3.5 w-3.5 ${isSaved ? 'fill-white' : ''}`} />
+            {isSaved ? 'Shortlisted' : 'Add to Compare'}
           </button>
         </div>
 
         <div className="grid gap-8 lg:grid-cols-12">
-          {/* Left main column */}
           <div className="space-y-8 lg:col-span-8">
             <div className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-soft">
               <div className="relative aspect-[16/9]">
@@ -152,15 +170,11 @@ export function PropertyDetailPage() {
                     <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-brand-700">
                       <MapPin className="h-3.5 w-3.5" /> {property.location}, Nagpur
                     </p>
-                    <h1 className="mt-1.5 font-serif text-3xl font-bold text-ink sm:text-4xl">
-                      {property.title}
-                    </h1>
+                    <h1 className="mt-1.5 font-serif text-3xl font-bold text-ink sm:text-4xl">{property.title}</h1>
                   </div>
 
                   <div className="text-left sm:text-right">
-                    <p className="font-mono text-3xl font-bold text-brand-700 tabular">
-                      {formatINR(property.price)}
-                    </p>
+                    <p className="font-mono text-3xl font-bold text-brand-700 tabular">{formatINR(property.price)}</p>
                     <p className="font-mono text-xs text-muted tabular">
                       {formatINRFull(property.price)}
                       {perSqft ? ` · ${perSqft}` : ''}
@@ -224,13 +238,10 @@ export function PropertyDetailPage() {
             <EmiCalculator propertyPrice={property.price} />
           </div>
 
-          {/* Right sticky inquiry sidebar */}
           <aside className="lg:col-span-4">
             <div className="sticky top-24 space-y-4 rounded-2xl border border-hairline bg-white p-6 shadow-card">
               <div className="border-b border-hairline pb-4">
-                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand-700">
-                  Direct Broker Desk
-                </p>
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand-700">Direct Broker Desk</p>
                 <h2 className="mt-1 font-serif text-2xl font-bold text-ink">{profile.company_name}</h2>
                 {profile.phone_number && (
                   <a
@@ -242,10 +253,12 @@ export function PropertyDetailPage() {
                 )}
               </div>
 
-              <LeadCaptureForm
+              <LeadForm
                 profile={profile}
                 presetProperty={property}
+                demoMode={demoMode}
                 compact
+                onNotify={onNotify}
                 onBrochureGenerated={(data) => setBrochure({ data, props: [property] })}
               />
             </div>
@@ -263,7 +276,14 @@ export function PropertyDetailPage() {
         />
       )}
 
-      <ShortlistDrawer properties={allProperties} open={compareOpen} onOpenChange={setCompareOpen} />
+      <CompareModal
+        properties={allProperties}
+        shortlistIds={shortlistIds}
+        open={compareOpen}
+        onOpenChange={setCompareOpen}
+        onRemove={onRemoveShortlist}
+        onClear={onClearShortlist}
+      />
     </div>
   );
 }

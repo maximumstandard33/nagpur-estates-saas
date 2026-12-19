@@ -1,38 +1,19 @@
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Bath, Bed, Bookmark, MapPin, Maximize2 } from 'lucide-react';
-import { PropertyImage } from '@/components/ui/PropertyImage';
-import { useToast } from '@/components/ui/ToastProvider';
-import { useShortlist } from '@/context/ShortlistContext';
-import { formatINR, formatPricePerSqft } from '@/lib/format';
-import type { Property } from '@/types/real-estate';
+import { PropertyImage } from '@/components/PropertyImage';
+import { formatINR, formatPricePerSqft } from '@/lib/helpers';
+import type { Property } from '@/types';
 
-type PropertyCardProps = {
+interface PropertyCardProps {
   property: Property;
+  isSaved: boolean;
+  onToggleSave: (property: Property) => void;
   onEnquire: (property: Property) => void;
-};
+}
 
-export function PropertyCard({ property, onEnquire }: PropertyCardProps) {
-  const { has, toggle } = useShortlist();
-  const { notify } = useToast();
-  const saved = has(property.id);
+// Individual property card rendered in the StorefrontPage grid using props
+export function PropertyCard({ property, isSaved, onToggleSave, onEnquire }: PropertyCardProps) {
   const perSqft = formatPricePerSqft(property.price, property.area_sqft);
-
-  function handleShortlist() {
-    const res = toggle(property.id);
-    if (res.limitReached) {
-      notify({
-        variant: 'info',
-        title: 'Compare list is full (max 3)',
-        description: 'Remove one residence from Compare before adding another.',
-      });
-      return;
-    }
-    notify({
-      variant: 'success',
-      title: res.added ? 'Added to Compare' : 'Removed from Compare',
-      description: property.title,
-    });
-  }
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-hairline bg-white shadow-soft transition duration-300 hover:-translate-y-0.5 hover:shadow-card">
@@ -52,15 +33,13 @@ export function PropertyCard({ property, onEnquire }: PropertyCardProps) {
 
         <button
           type="button"
-          onClick={handleShortlist}
-          aria-label={saved ? `Remove ${property.title} from shortlist` : `Shortlist ${property.title}`}
+          onClick={() => onToggleSave(property)}
+          aria-label={isSaved ? `Remove ${property.title} from shortlist` : `Shortlist ${property.title}`}
           className={`absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full backdrop-blur transition ${
-            saved
-              ? 'bg-brand-600 text-white shadow-soft'
-              : 'bg-white/90 text-ink hover:bg-white'
+            isSaved ? 'bg-brand-600 text-white shadow-soft' : 'bg-white/90 text-ink hover:bg-white'
           }`}
         >
-          <Bookmark className={`h-4 w-4 ${saved ? 'fill-white' : ''}`} />
+          <Bookmark className={`h-4 w-4 ${isSaved ? 'fill-white' : ''}`} />
         </button>
       </div>
 
@@ -80,9 +59,7 @@ export function PropertyCard({ property, onEnquire }: PropertyCardProps) {
         </p>
 
         <div className="mt-4 flex items-baseline justify-between gap-2">
-          <p className="font-mono text-2xl font-semibold text-brand-700 tabular">
-            {formatINR(property.price)}
-          </p>
+          <p className="font-mono text-2xl font-semibold text-brand-700 tabular">{formatINR(property.price)}</p>
           {perSqft && <span className="font-mono text-xs text-muted tabular">{perSqft}</span>}
         </div>
 

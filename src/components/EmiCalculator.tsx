@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Calculator } from 'lucide-react';
-import { calculateEmi, formatINR, formatINRFull } from '@/lib/format';
+import { calculateEmi, formatINR, formatINRFull } from '@/lib/helpers';
 
+// Interactive Home Loan EMI planner shown on the property detail page
 export function EmiCalculator({ propertyPrice }: { propertyPrice: number }) {
   const [downPercent, setDownPercent] = useState(20);
   const [rate, setRate] = useState(8.65);
   const [years, setYears] = useState(20);
 
+  // Recalculate monthly EMI whenever any slider changes
   const emi = calculateEmi(propertyPrice, downPercent, rate, years);
 
   return (
@@ -77,9 +79,7 @@ export function EmiCalculator({ propertyPrice }: { propertyPrice: number }) {
 
         <div className="flex flex-col justify-between rounded-xl border border-hairline bg-canvas p-5">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
-              Estimated Monthly EMI
-            </p>
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">Estimated Monthly EMI</p>
             <p className="mt-1 font-mono text-3xl font-bold text-brand-700 tabular">
               {formatINRFull(emi.monthlyEmi)}
               <span className="text-sm font-normal text-muted">/mo</span>

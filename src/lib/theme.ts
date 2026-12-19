@@ -1,6 +1,6 @@
-import type { ThemeColor } from '@/types/real-estate';
+import type { ThemeColor } from '@/types';
 
-export type ThemePalette = {
+export interface ThemePalette {
   id: ThemeColor;
   label: string;
   subtitle: string;
@@ -9,7 +9,7 @@ export type ThemePalette = {
   swatchSoft: string;
   accentHex: string;
   gradient: string;
-};
+}
 
 export const THEME_PALETTES: ThemePalette[] = [
   {
@@ -54,17 +54,20 @@ export const THEME_PALETTES: ThemePalette[] = [
   },
 ];
 
-export function getThemePalette(theme: ThemeColor | string | null | undefined): ThemePalette {
-  return THEME_PALETTES.find((p) => p.id === theme) ?? THEME_PALETTES[0];
+// Find palette details by theme id, falling back to Forest Canopy
+export function getThemePalette(theme: string | null | undefined): ThemePalette {
+  const match = THEME_PALETTES.find((p) => p.id === theme);
+  return match ?? THEME_PALETTES[0];
 }
 
-export function applyTheme(theme: ThemeColor | string | null | undefined) {
+// Switch CSS variables across the entire site by updating the class on <html>
+export function applyTheme(theme: string | null | undefined): void {
   if (typeof document === 'undefined') return;
   const palette = getThemePalette(theme);
   document.documentElement.classList.remove('theme-emerald', 'theme-royal', 'theme-slate', 'theme-amber');
   document.documentElement.classList.add(`theme-${palette.id}`);
 }
 
-export function themeGradient(theme: ThemeColor | string | null | undefined): string {
+export function themeGradient(theme: string | null | undefined): string {
   return getThemePalette(theme).gradient;
 }

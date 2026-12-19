@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SAMPLE_BROKER_PROFILE, SAMPLE_PROPERTIES } from '@/data/sample-data';
+import { SAMPLE_BROKER_PROFILE, SAMPLE_PROPERTIES } from '@/data/sampleData';
 import { buildBrochureHtml } from '@/lib/brochure';
 
 describe('buildBrochureHtml', () => {

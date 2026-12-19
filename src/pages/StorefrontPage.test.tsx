@@ -1,9 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { ToastProvider } from '@/components/ui/ToastProvider';
-import { AuthProvider } from '@/context/AuthContext';
-import { ShortlistProvider } from '@/context/ShortlistContext';
 import { StorefrontPage } from '@/pages/StorefrontPage';
 
 vi.mock('@/lib/supabase', () => ({
@@ -14,15 +11,17 @@ vi.mock('@/lib/supabase', () => ({
 describe('StorefrontPage', () => {
   it('renders Nagpur residences and filters by search query', async () => {
     render(
-      <ToastProvider>
-        <AuthProvider>
-          <ShortlistProvider>
-            <MemoryRouter>
-              <StorefrontPage />
-            </MemoryRouter>
-          </ShortlistProvider>
-        </AuthProvider>
-      </ToastProvider>,
+      <MemoryRouter>
+        <StorefrontPage
+          demoMode={true}
+          isAuthorized={false}
+          shortlistIds={[]}
+          onToggleShortlist={() => undefined}
+          onRemoveShortlist={() => undefined}
+          onClearShortlist={() => undefined}
+          onNotify={() => undefined}
+        />
+      </MemoryRouter>,
     );
 
     expect(await screen.findAllByText('Banyan Crest Residences')).not.toHaveLength(0);
